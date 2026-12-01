@@ -36,14 +36,18 @@ function collectAssets(dir, prefix = '') {
   return out;
 }
 
-// 1. Инжектируем все ассеты сборки в dist/sw.js для 100% работы в авиарежиме
+// 1. Инжектируем все ассеты сборки и уникальную версию кэша в dist/sw.js (мгновенное обновление каталога + 100% авиарежим)
 const swPath = path.join(DIST, 'sw.js');
 if (fs.existsSync(swPath)) {
   const builtAssets = collectAssets(path.join(DIST, 'assets'), '/assets');
   const injectedList = builtAssets.map((a) => `  ${JSON.stringify(a)},`).join('\n');
+  const buildStamp = `raritetbook-pwa-v11-${Date.now().toString(36)}`;
   const swRaw = fs.readFileSync(swPath, 'utf8');
-  fs.writeFileSync(swPath, swRaw.replace('/*__PRECACHE_ASSETS__*/', injectedList), 'utf8');
-  console.log(`[PWA] Injected ${builtAssets.length} shell assets into dist/sw.js`);
+  const swNext = swRaw
+    .replace('raritetbook-pwa-v10', buildStamp)
+    .replace('/*__PRECACHE_ASSETS__*/', injectedList);
+  fs.writeFileSync(swPath, swNext, 'utf8');
+  console.log(`[PWA] Injected ${builtAssets.length} shell assets into dist/sw.js (${buildStamp})`);
 }
 
 // Читаем базовый dist/index.html как шаблон с актуальными хэшами скриптов/стилей
