@@ -27,8 +27,8 @@ const SHELL_ASSETS = [
   "/assets/images/caucasus-hero.webp",
   "/assets/images/library-hero.webp",
   "/assets/images/parchment.webp",
+  "/assets/index-B5iqW8w0.js",
   "/assets/index-BDTF4jVQ.css",
-  "/assets/index-KWSzhKAi.js",
   "/assets/searchWorker-DzQp_hhi.js",
   "/assets/vendor-B9hizgEL.js",
 ];

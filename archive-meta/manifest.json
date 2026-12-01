@@ -1,9 +1,9 @@
 {
-  "version": "5.0.26092",
-  "generatedAt": "2026-11-26T18:31:19Z",
-  "totalBooks": 26092,
-  "ossetianBooks": 6051,
-  "totalWords": 104354126,
+  "version": "5.0.36200",
+  "generatedAt": "2026-12-01T21:14:50Z",
+  "totalBooks": 36200,
+  "ossetianBooks": 6288,
+  "totalWords": 130138002,
   "chunkSize": 5000,
   "maxCapacity": 100000,
   "catMap": [
@@ -21,7 +21,8 @@
   "shardRepos": [
     "https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books/main",
     "https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-2/main",
-    "https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-3/main"
+    "https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-3/main",
+    "https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-4/main"
   ],
   "chunks": [
     "idx-0.json",
@@ -29,6 +30,8 @@
     "idx-2.json",
     "idx-3.json",
     "idx-4.json",
-    "idx-5.json"
+    "idx-5.json",
+    "idx-6.json",
+    "idx-7.json"
   ]
 }
