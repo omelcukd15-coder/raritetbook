@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -10,7 +10,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import type { FullBookData, ReaderSettings } from '../../types/library';
+import type { BookChapter, FullBookData, ReaderSettings } from '../../types/library';
 import { loadFullBook } from '../../services/catalogService';
 import {
   getBookProgress,
@@ -41,21 +41,59 @@ function renderSafeRichText(htmlStr: string): React.ReactNode[] {
   return out;
 }
 
-function computeEffectiveScrollRatio(): number {
-  const rawMax = document.documentElement.scrollHeight - window.innerHeight;
-  // Если глава целиком помещается на экран (или почти помещается) — она уже прочитана до конца (1.0)!
-  if (rawMax <= 36) return 1;
-  // Если читатель докрутил до нижнего края текста (с допуском 56px на мобильные панели) — фиксируем 1.0!
-  if (rawMax - window.scrollY <= 56) return 1;
-  return Math.min(1, Math.max(0, window.scrollY / rawMax));
+function getViewportHeight(): number {
+  return window.visualViewport?.height || window.innerHeight || 800;
 }
 
-function calcBookPercent(chIndex: number, ratio: number, totalChapters: number): number {
-  const total = Math.max(1, totalChapters);
-  if (chIndex >= total - 1 && ratio >= 0.93) {
+function computeNeededScrollForText(textEndEl: HTMLDivElement | null): number {
+  if (textEndEl) {
+    const endY = textEndEl.getBoundingClientRect().top + window.scrollY;
+    const mobileNavAllowance = window.innerWidth <= 820 ? 64 : 0;
+    return endY - (getViewportHeight() - mobileNavAllowance) + 18;
+  }
+  return document.documentElement.scrollHeight - getViewportHeight();
+}
+
+function computeEffectiveScrollRatio(textEndEl: HTMLDivElement | null): number {
+  const needed = computeNeededScrollForText(textEndEl);
+  // Если весь текст главы уже помещается на экране без прокрутки — глава прочитана (1.0)!
+  if (needed <= 28) return 1;
+  // Если читатель дошёл до последних строк текста главы (с допуском 48px) — фиксируем 1.0!
+  if (needed - window.scrollY <= 48) return 1;
+  return Math.min(1, Math.max(0, window.scrollY / needed));
+}
+
+function computeChapterWeights(chapters: BookChapter[]): number[] {
+  if (!chapters.length) return [1];
+  return chapters.map((ch) => {
+    let chars = 0;
+    for (const blk of ch.content || []) {
+      chars += (blk.text || '').length;
+    }
+    return Math.max(120, chars);
+  });
+}
+
+function calcBookPercent(chIndex: number, ratio: number, weights: number[]): number {
+  const totalChapters = Math.max(1, weights.length);
+  const clampedCh = Math.max(0, Math.min(totalChapters - 1, chIndex));
+  const clampedRatio = Math.min(1, Math.max(0, ratio));
+
+  // На последней главе при достижении конца текста всегда гарантируем честные 100%!
+  if (clampedCh >= totalChapters - 1 && clampedRatio >= 0.94) {
     return 100;
   }
-  return Math.min(100, Math.max(1, Math.round(((chIndex + ratio) / total) * 100)));
+
+  const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
+  let beforeWeight = 0;
+  for (let i = 0; i < clampedCh; i++) {
+    beforeWeight += weights[i];
+  }
+  const currentWeight = weights[clampedCh] * clampedRatio;
+  const rawPct = Math.round(((beforeWeight + currentWeight) / totalWeight) * 100);
+
+  // До последней главы не показываем 100% авансом (максимум 99%), минимум 1% для начатой книги
+  return Math.min(99, Math.max(1, rawPct));
 }
 
 export const ReaderPage: React.FC = () => {
@@ -80,46 +118,104 @@ export const ReaderPage: React.FC = () => {
   const [error, setError] = useState('');
 
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const restoringScrollRef = useRef(false);
+  const restoringScrollRef = useRef(true);
+  const textEndRef = useRef<HTMLDivElement | null>(null);
+  const latestStateRef = useRef({ chapterIdx: 0, scrollRatio: 0 });
 
-  // Загрузка книги + восстановление позиции чтения
+  const chapterWeights = useMemo(
+    () => computeChapterWeights(book?.chapters || []),
+    [book]
+  );
+
+  // Отключаем глобальный CSS smooth-scroll внутри читалки, чтобы смена глав не вызывала ложных скачков %
   useEffect(() => {
+    const prevBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    return () => {
+      document.documentElement.style.scrollBehavior = prevBehavior;
+    };
+  }, []);
+
+  // Загрузка книги + точное восстановление позиции чтения без сброса прогресса
+  useEffect(() => {
+    let cancelled = false;
+    restoringScrollRef.current = true;
+
     loadFullBook(slug)
       .then(({ book: full }) => {
+        if (cancelled) return;
         setBook(full);
         document.title = `${full.title} — Чтение | RaritetBook.ru`;
 
         const saved = getBookProgress(slug);
         if (saved?.bookmark) {
           setBookmark(saved.bookmark);
+        } else {
+          setBookmark(null);
         }
 
         const urlCh = searchParams.get('ch');
         if (urlCh !== null) {
           const parsed = Math.max(0, Math.min(full.chapters.length - 1, parseInt(urlCh, 10) || 0));
           setChapterIdx(parsed);
-          window.scrollTo(0, 0);
+          setScrollRatio(0);
+          latestStateRef.current = { chapterIdx: parsed, scrollRatio: 0 };
+          requestAnimationFrame(() => {
+            window.scrollTo(0, 0);
+            setTimeout(() => {
+              if (!cancelled) restoringScrollRef.current = false;
+            }, 140);
+          });
         } else if (saved) {
           const validCh = Math.max(0, Math.min(full.chapters.length - 1, saved.chapterIndex));
+          const initialRatio =
+            saved.percent >= 100 && validCh >= full.chapters.length - 1
+              ? 1
+              : Math.min(1, Math.max(0, Number(saved.scrollRatio) || 0));
           setChapterIdx(validCh);
-          restoringScrollRef.current = true;
-          setTimeout(() => {
-            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-            window.scrollTo({ top: saved.scrollRatio * maxScroll, behavior: 'auto' });
-            restoringScrollRef.current = false;
-          }, 80);
+          setScrollRatio(initialRatio);
+          latestStateRef.current = { chapterIdx: validCh, scrollRatio: initialRatio };
+
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (cancelled) return;
+              const needed = Math.max(0, computeNeededScrollForText(textEndRef.current));
+              if (needed > 28 && initialRatio > 0) {
+                window.scrollTo(0, Math.round(initialRatio * needed));
+              } else {
+                window.scrollTo(0, 0);
+              }
+              setTimeout(() => {
+                if (!cancelled) restoringScrollRef.current = false;
+              }, 120);
+            }, 60);
+          });
         } else {
-          window.scrollTo(0, 0);
+          setChapterIdx(0);
+          setScrollRatio(0);
+          latestStateRef.current = { chapterIdx: 0, scrollRatio: 0 };
+          requestAnimationFrame(() => {
+            window.scrollTo(0, 0);
+            setTimeout(() => {
+              if (!cancelled) restoringScrollRef.current = false;
+            }, 120);
+          });
         }
       })
-      .catch((err: any) => setError(err?.message || 'Ошибка открытия книги'));
+      .catch((err: any) => {
+        if (!cancelled) setError(err?.message || 'Ошибка открытия книги');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [slug, searchParams]);
 
-  // Начисление и дебаунс сохранения прогресса (без спама при каждом пикселе скролла!)
+  // Начисление и дебаунс сохранения прогресса
   const persistPosition = useCallback(
     (chIndex: number, ratio: number, customBookmark = bookmark, immediate = false) => {
       if (!book) return;
-      const overall = calcBookPercent(chIndex, ratio, book.chapters.length);
+      const overall = calcBookPercent(chIndex, ratio, chapterWeights);
       saveBookProgress(
         {
           slug: book.slug,
@@ -132,18 +228,19 @@ export const ReaderPage: React.FC = () => {
         immediate
       );
     },
-    [book, bookmark]
+    [book, bookmark, chapterWeights]
   );
 
-  // Автопроверка после рендера главы: если глава короткая и уместилась на экране без скролла, сразу засчитываем её (и 100% на последней главе!)
+  // Автопроверка после рендера главы: если глава короткая и целиком видна на экране без прокрутки, сразу засчитываем её (100% на одноглавной книге или финале!)
   useEffect(() => {
     if (!book) return;
     const t = setTimeout(() => {
       if (restoringScrollRef.current) return;
-      const ratio = computeEffectiveScrollRatio();
+      const ratio = computeEffectiveScrollRatio(textEndRef.current);
       setScrollRatio(ratio);
+      latestStateRef.current = { chapterIdx, scrollRatio: ratio };
       persistPosition(chapterIdx, ratio);
-    }, 220);
+    }, 320);
     return () => clearTimeout(t);
   }, [book, chapterIdx, settings.fontSize, settings.lineHeight, settings.columnWidth, persistPosition]);
 
@@ -156,13 +253,14 @@ export const ReaderPage: React.FC = () => {
   useEffect(() => {
     const onScroll = () => {
       if (restoringScrollRef.current || !book) return;
-      const ratio = computeEffectiveScrollRatio();
+      const ratio = computeEffectiveScrollRatio(textEndRef.current);
       setScrollRatio(ratio);
+      latestStateRef.current = { chapterIdx, scrollRatio: ratio };
 
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = setTimeout(() => {
         persistPosition(chapterIdx, ratio);
-      }, 500);
+      }, 350);
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -170,9 +268,15 @@ export const ReaderPage: React.FC = () => {
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+        saveTimeoutRef.current = null;
+        // При уходе со страницы читалки мгновенно сохраняем актуальный процент без потерь дебаунса
+        const st = latestStateRef.current;
+        persistPosition(st.chapterIdx, st.scrollRatio, bookmark, true);
+      }
     };
-  }, [book, chapterIdx, persistPosition]);
+  }, [book, chapterIdx, bookmark, persistPosition]);
 
   // Отслеживание выделенного читателем текста для создания открытки-цитаты в 1 клик
   useEffect(() => {
@@ -199,11 +303,25 @@ export const ReaderPage: React.FC = () => {
   const goToChapter = (idx: number) => {
     if (!book) return;
     const clamped = Math.max(0, Math.min(book.chapters.length - 1, idx));
+    restoringScrollRef.current = true;
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
     setChapterIdx(clamped);
     setScrollRatio(0);
+    latestStateRef.current = { chapterIdx: clamped, scrollRatio: 0 };
     setTocOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    persistPosition(clamped, 0, bookmark, true);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        restoringScrollRef.current = false;
+        const freshRatio = computeEffectiveScrollRatio(textEndRef.current);
+        setScrollRatio(freshRatio);
+        latestStateRef.current = { chapterIdx: clamped, scrollRatio: freshRatio };
+        persistPosition(clamped, freshRatio, bookmark, true);
+      }, 90);
+    });
   };
 
   const toggleBookmark = () => {
@@ -264,101 +382,104 @@ export const ReaderPage: React.FC = () => {
   }
 
   const chapter = book.chapters[chapterIdx] || book.chapters[0];
-  const overallPercent = calcBookPercent(chapterIdx, scrollRatio, book.chapters.length);
+  const overallPercent = calcBookPercent(chapterIdx, scrollRatio, chapterWeights);
   const hasBookmarkHere = bookmark?.chapterIndex === chapterIdx;
 
   return (
     <div className={`rb-reader-shell rb-reader-shell--${settings.theme}`}>
-      {/* Верхняя панель читалки */}
-      <header className="rb-reader-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-          <Link
-            to={`/book/${book.slug}`}
-            className="rb-btn rb-btn--sm"
-            style={{ padding: '6px 10px', flexShrink: 0 }}
-            title="К карточке книги"
-          >
-            <ArrowLeft size={17} />
-          </Link>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: '1.08rem',
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
+      {/* Верхняя панель читалки с встроенной полосой прогресса */}
+      <header className="rb-reader-topbar" style={{ flexWrap: 'wrap', paddingBottom: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%', paddingBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+            <Link
+              to={`/book/${book.slug}`}
+              className="rb-btn rb-btn--sm"
+              style={{ padding: '6px 10px', flexShrink: 0 }}
+              title="К карточке книги"
+              onClick={() => persistPosition(chapterIdx, scrollRatio, bookmark, true)}
             >
-              {book.title}
+              <ArrowLeft size={17} />
+            </Link>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div
+                style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontSize: '1.08rem',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {book.title}
+              </div>
+              <div
+                style={{
+                  fontSize: '0.73rem',
+                  color: 'var(--text-muted)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {book.authorShort} • Гл. {chapterIdx + 1}/{book.chapters.length} • {overallPercent}%
+              </div>
             </div>
-            <div
-              style={{
-                fontSize: '0.73rem',
-                color: 'var(--text-muted)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <button
+              type="button"
+              className="rb-btn rb-btn--sm"
+              onClick={() => setTocOpen(true)}
+              title="Оглавление"
             >
-              {book.authorShort} • {overallPercent}%
-            </div>
+              <List size={17} />
+              <span className="rb-hide-xs">Главы</span>
+            </button>
+
+            <button
+              type="button"
+              className="rb-btn rb-btn--sm"
+              onClick={toggleBookmark}
+              title="Закладка на книгу"
+              style={{ borderColor: hasBookmarkHere ? 'var(--gold-bright)' : undefined }}
+            >
+              {hasBookmarkHere ? <BookmarkCheck size={17} color="var(--gold-bright)" /> : <Bookmark size={17} />}
+            </button>
+
+            <button
+              type="button"
+              className="rb-btn rb-btn--sm"
+              onClick={openQuoteGenerator}
+              title="Создать открытку с цитатой"
+            >
+              <Quote size={16} />
+            </button>
+
+            <button
+              type="button"
+              className="rb-btn rb-btn--sm"
+              onClick={() => setSettingsOpen(true)}
+              title="Настройки шрифта и темы"
+            >
+              <Settings size={17} />
+            </button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          <button
-            type="button"
-            className="rb-btn rb-btn--sm"
-            onClick={() => setTocOpen(true)}
-            title="Оглавление"
-          >
-            <List size={17} />
-            <span className="rb-hide-xs">Главы</span>
-          </button>
-
-          <button
-            type="button"
-            className="rb-btn rb-btn--sm"
-            onClick={toggleBookmark}
-            title="Закладка на книгу"
-            style={{ borderColor: hasBookmarkHere ? 'var(--gold-bright)' : undefined }}
-          >
-            {hasBookmarkHere ? <BookmarkCheck size={17} color="var(--gold-bright)" /> : <Bookmark size={17} />}
-          </button>
-
-          <button
-            type="button"
-            className="rb-btn rb-btn--sm"
-            onClick={openQuoteGenerator}
-            title="Создать открытку с цитатой"
-          >
-            <Quote size={16} />
-          </button>
-
-          <button
-            type="button"
-            className="rb-btn rb-btn--sm"
-            onClick={() => setSettingsOpen(true)}
-            title="Настройки шрифта и темы"
-          >
-            <Settings size={17} />
-          </button>
+        {/* Тонкая золотая полоса общего прогресса */}
+        <div style={{ width: 'calc(100% + 32px)', margin: '0 -16px', height: 3, background: 'rgba(0,0,0,0.28)' }}>
+          <div
+            style={{
+              height: '100%',
+              width: `${overallPercent}%`,
+              background: 'linear-gradient(90deg, #b9955b, #dfc089)',
+              transition: 'width 0.15s ease',
+            }}
+          />
         </div>
       </header>
-
-      {/* Тонкая золотая полоса общего прогресса */}
-      <div style={{ position: 'sticky', top: 57, zIndex: 79, height: 3, background: 'rgba(0,0,0,0.2)' }}>
-        <div
-          style={{
-            height: '100%',
-            width: `${overallPercent}%`,
-            background: 'linear-gradient(90deg, #b9955b, #dfc089)',
-            transition: 'width 0.15s ease',
-          }}
-        />
-      </div>
 
       {/* Плавающая кнопка создания цитаты при выделении текста */}
       {selectedQuote && !quoteModalOpen && (
@@ -446,6 +567,9 @@ export const ReaderPage: React.FC = () => {
           );
         })}
 
+        {/* Точный маркер конца текста главы (до кнопок навигации и нижних отступов) */}
+        <div ref={textEndRef} aria-hidden="true" style={{ height: 1 }} />
+
         {/* Нижняя навигация между главами */}
         <div
           style={{
@@ -517,11 +641,22 @@ export const ReaderPage: React.FC = () => {
                   className="rb-btn rb-btn--sm"
                   style={{ width: '100%', justifyContent: 'flex-start', overflow: 'hidden' }}
                   onClick={() => {
-                    goToChapter(bookmark.chapterIndex);
-                    setTimeout(() => {
-                      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                      window.scrollTo({ top: bookmark.scrollRatio * maxS, behavior: 'smooth' });
-                    }, 120);
+                    const bmCh = bookmark.chapterIndex;
+                    const bmRatio = bookmark.scrollRatio;
+                    restoringScrollRef.current = true;
+                    setChapterIdx(bmCh);
+                    setScrollRatio(bmRatio);
+                    latestStateRef.current = { chapterIdx: bmCh, scrollRatio: bmRatio };
+                    setTocOpen(false);
+                    requestAnimationFrame(() => {
+                      setTimeout(() => {
+                        const maxS = Math.max(0, computeNeededScrollForText(textEndRef.current));
+                        window.scrollTo(0, Math.round(bmRatio * maxS));
+                        setTimeout(() => {
+                          restoringScrollRef.current = false;
+                        }, 100);
+                      }, 80);
+                    });
                   }}
                 >
                   <BookmarkCheck size={15} color="var(--gold-bright)" />

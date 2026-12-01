@@ -14,6 +14,8 @@ const DEFAULT_SHARD_REPOS = [
   'https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books/main',
   'https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-2/main',
   'https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-3/main',
+  'https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-4/main',
+  'https://raw.githubusercontent.com/omelcukd15-coder/raritetbook-books-5/main',
 ];
 const CF_ARCHIVE_CDN = 'https://archive.raritetbook.ru';
 const SAFE_SLUG_RE = /^[a-z0-9-]+$/i;

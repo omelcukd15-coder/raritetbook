@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { UserSession } from './types/library';
 import { getCurrentUser, pullCloudProgress } from './services/storageAndSync';
 import { Header } from './components/Header/Header';
@@ -18,20 +18,16 @@ const AdminImportPage = lazy(() =>
   import('./pages/Admin/AdminImportPage').then((m) => ({ default: m.AdminImportPage }))
 );
 
-export const App: React.FC = () => {
-  const [user, setUser] = useState<UserSession | null>(getCurrentUser);
-  const [authOpen, setAuthOpen] = useState(false);
-
-  useEffect(() => {
-    const syncAuth = () => setUser(getCurrentUser());
-    window.addEventListener('raritetbook:auth-changed', syncAuth);
-    void pullCloudProgress(true);
-    return () => window.removeEventListener('raritetbook:auth-changed', syncAuth);
-  }, []);
+const AppLayout: React.FC<{
+  user: UserSession | null;
+  onOpenAuth: () => void;
+}> = ({ user, onOpenAuth }) => {
+  const location = useLocation();
+  const isReaderRoute = location.pathname.startsWith('/read/');
 
   return (
-    <BrowserRouter>
-      <Header user={user} onOpenAuth={() => setAuthOpen(true)} />
+    <>
+      {!isReaderRoute && <Header user={user} onOpenAuth={onOpenAuth} />}
       <Suspense
         fallback={
           <div style={{ padding: '64px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -53,7 +49,25 @@ export const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      <Footer />
+      {!isReaderRoute && <Footer />}
+    </>
+  );
+};
+
+export const App: React.FC = () => {
+  const [user, setUser] = useState<UserSession | null>(getCurrentUser);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    const syncAuth = () => setUser(getCurrentUser());
+    window.addEventListener('raritetbook:auth-changed', syncAuth);
+    void pullCloudProgress(true);
+    return () => window.removeEventListener('raritetbook:auth-changed', syncAuth);
+  }, []);
+
+  return (
+    <BrowserRouter>
+      <AppLayout user={user} onOpenAuth={() => setAuthOpen(true)} />
       <AuthModal open={authOpen} user={user} onClose={() => setAuthOpen(false)} />
     </BrowserRouter>
   );

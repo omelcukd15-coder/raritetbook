@@ -361,9 +361,21 @@ export async function flushCloudSync(): Promise<void> {
     return;
   }
 
-  const payloadObj = { books: getAllProgress(), settings: getReaderSettings(), _token: user.token };
-  const serialized = JSON.stringify(payloadObj);
-  if (serialized.length > 10_240) return;
+  const allEntries = Object.values(getAllProgress()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const settings = getReaderSettings();
+  let maxKeep = Math.min(50, allEntries.length);
+  let serialized = '';
+  const enc = new TextEncoder();
+
+  while (maxKeep >= 0) {
+    const booksObj: Record<string, BookReadingProgress> = {};
+    for (const item of allEntries.slice(0, maxKeep)) {
+      booksObj[item.slug] = item;
+    }
+    serialized = JSON.stringify({ books: booksObj, settings, _token: user.token });
+    if (enc.encode(serialized).length <= 9_600 || maxKeep === 0) break;
+    maxKeep -= 5;
+  }
 
   dirtySync = false;
 

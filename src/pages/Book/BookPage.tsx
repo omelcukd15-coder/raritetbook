@@ -23,8 +23,14 @@ export const BookPage: React.FC = () => {
   const [offlineReady, setOfflineReady] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(() => getBookProgress(slug));
 
-  const progress = getBookProgress(slug);
+  useEffect(() => {
+    setProgress(getBookProgress(slug));
+    const onProg = () => setProgress(getBookProgress(slug));
+    window.addEventListener('raritetbook:progress-updated', onProg);
+    return () => window.removeEventListener('raritetbook:progress-updated', onProg);
+  }, [slug]);
 
   useEffect(() => {
     setLoading(true);
