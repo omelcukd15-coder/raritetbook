@@ -1,6 +1,17 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Code2, ExternalLink, Globe, MapPin, MessageCircle, Phone, Send, ShieldCheck } from 'lucide-react';
+import {
+  BookOpen,
+  Code2,
+  ExternalLink,
+  Globe,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Send,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 
 export const AuthorPage: React.FC = () => {
   useEffect(() => {
@@ -10,54 +21,109 @@ export const AuthorPage: React.FC = () => {
 
   return (
     <main className="rb-container" style={{ paddingBottom: 44 }}>
-      <section className="rb-author-hero">
-        <div className="rb-author-photo-frame">
-          <img
-            src="/assets/images/author-denis.webp"
-            alt="Денис Омельчук — основатель и разработчик RaritetBook.ru"
-            className="rb-author-photo"
-          />
+      {/* Заголовок страницы */}
+      <section style={{ paddingTop: 18, marginBottom: 18 }}>
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            color: 'var(--gold-bright)',
+            fontSize: '0.84rem',
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            marginBottom: 8,
+          }}
+        >
+          <MapPin size={14} /> Владикавказ, Россия · Авторы проекта
         </div>
 
-        <div>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              color: 'var(--gold-bright)',
-              fontSize: '0.84rem',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              marginBottom: 8,
-            }}
-          >
-            <MapPin size={14} /> Владикавказ, Россия
+        <h1
+          style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: 'clamp(2rem, 3.8vw, 3rem)',
+            lineHeight: 1.1,
+            margin: '0 0 10px',
+          }}
+        >
+          Создатели RaritetBook.ru
+        </h1>
+
+        <p style={{ color: 'var(--text-muted)', lineHeight: 1.65, margin: 0, maxWidth: 760 }}>
+          Открытая цифровая библиотека редких дореволюционных изданий, старинных учебников, исторических хроник России и Кавказа и мировой классики — бесплатная, без рекламы и обязательной регистрации.
+        </p>
+      </section>
+
+      {/* Два автора рядом: Основной автор Денис Омельчук + Соавтор Персаев Давид */}
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gap: 18,
+          alignItems: 'stretch',
+        }}
+      >
+        {/* Основной автор — Денис Омельчук */}
+        <article
+          className="rb-panel"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+            borderColor: 'rgba(212, 175, 106, 0.35)',
+          }}
+        >
+          <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div
+              className="rb-author-photo-frame"
+              style={{ width: 132, height: 158, flexShrink: 0, margin: 0 }}
+            >
+              <img
+                src="/assets/images/author-denis.webp"
+                alt="Денис Омельчук — основной автор, основатель и разработчик RaritetBook.ru"
+                className="rb-author-photo"
+              />
+            </div>
+
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <div
+                style={{
+                  display: 'inline-block',
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  background: 'rgba(185, 149, 91, 0.16)',
+                  border: '1px solid rgba(212, 175, 106, 0.45)',
+                  color: 'var(--gold-bright)',
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase',
+                  marginBottom: 8,
+                }}
+              >
+                Основной автор · Основатель
+              </div>
+
+              <h2
+                style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontSize: 'clamp(1.65rem, 2.5vw, 2.1rem)',
+                  lineHeight: 1.12,
+                  margin: '0 0 6px',
+                }}
+              >
+                Денис Омельчук
+              </h2>
+
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                Автор идеи, архитектор и разработчик платформы
+              </div>
+            </div>
           </div>
 
-          <h1
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: 'clamp(2.2rem, 4vw, 3.2rem)',
-              lineHeight: 1.08,
-              margin: '0 0 14px',
-            }}
-          >
-            Денис Омельчук
-          </h1>
-
-          <p style={{ fontSize: '1.08rem', color: '#e3d6c2', margin: '0 0 14px', maxWidth: 680 }}>
-            Автор, основатель и разработчик открытой цифровой библиотеки{' '}
-            <strong style={{ color: 'var(--gold-bright)' }}>RaritetBook.ru</strong>.
-            <br />
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.96rem' }}>
-              Соавтор проекта:{' '}
-              <strong style={{ color: 'var(--gold-bright)' }}>Персаев Давид</strong>.
-            </span>
-          </p>
-
-          <p style={{ color: 'var(--text-muted)', lineHeight: 1.68, margin: '0 0 16px', maxWidth: 680 }}>
-            Проект создан с целью сделать редкие дореволюционные издания, старинные русские учебники, научные труды, исторические хроники России и Кавказа, а также мировую классику доступными каждому читателю — бесплатно, без навязчивой рекламы, пейволлов и обязательной регистрации, с удобным чтением на смартфоне даже без доступа к сети.
+          <p style={{ color: 'var(--text-muted)', lineHeight: 1.66, margin: 0, fontSize: '0.94rem' }}>
+            Создатель и главный разработчик{' '}
+            <strong style={{ color: 'var(--gold-bright)' }}>RaritetBook.ru</strong>. Спроектировал архитектуру библиотеки, скоростной офлайн-ридер, систему поиска по тысячам томов и открытый доступ к редким книгам с любого устройства.
           </p>
 
           <div
@@ -69,17 +135,17 @@ export const AuthorPage: React.FC = () => {
               borderRadius: 'var(--radius-sm)',
               background: 'rgba(185, 149, 91, 0.1)',
               border: '1px solid var(--border-subtle)',
-              fontSize: '0.95rem',
-              marginBottom: 18,
+              fontSize: '0.93rem',
+              alignSelf: 'flex-start',
             }}
           >
-            <Phone size={16} color="var(--gold-bright)" />
+            <Phone size={15} color="var(--gold-bright)" />
             <a href="tel:+79888764310" style={{ fontWeight: 600, color: 'var(--text-main)' }}>
               +7 (988) 876-43-10
             </a>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
             <a
               href="https://wa.me/79888764310"
               target="_blank"
@@ -92,7 +158,7 @@ export const AuthorPage: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              <MessageCircle size={17} /> Написать в WhatsApp
+              <MessageCircle size={16} /> WhatsApp
             </a>
 
             <a
@@ -101,7 +167,7 @@ export const AuthorPage: React.FC = () => {
               rel="noopener noreferrer"
               className="rb-btn rb-btn--gold"
             >
-              <Send size={16} /> Telegram: @omelden
+              <Send size={15} /> @omelden
             </a>
 
             <a
@@ -110,47 +176,98 @@ export const AuthorPage: React.FC = () => {
               rel="noopener noreferrer"
               className="rb-btn"
             >
-              <Globe size={17} /> OmelchukDenis.ru <ExternalLink size={14} />
+              <Globe size={16} /> Сайт <ExternalLink size={13} />
             </a>
-
-            <Link to="/catalog" className="rb-btn">
-              <BookOpen size={17} /> Открыть фонд (15 000 книг)
-            </Link>
           </div>
-        </div>
-      </section>
+        </article>
 
-      {/* Соавтор и команда проекта */}
-      <section className="rb-panel" style={{ marginTop: 14, marginBottom: 14 }}>
-        <div
+        {/* Соавтор — Персаев Давид */}
+        <article
+          className="rb-panel"
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
+            flexDirection: 'column',
+            gap: 16,
           }}
         >
-          <div>
+          <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
             <div
-              style={{
-                color: 'var(--gold-bright)',
-                fontSize: '0.8rem',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                marginBottom: 4,
-              }}
+              className="rb-author-photo-frame"
+              style={{ width: 132, height: 158, flexShrink: 0, margin: 0 }}
             >
-              Соавтор проекта
+              <img
+                src="/assets/images/author-david.jpg"
+                alt="Персаев Давид — соавтор цифровой библиотеки RaritetBook.ru"
+                className="rb-author-photo"
+                style={{ objectPosition: 'center 25%' }}
+              />
             </div>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', margin: '0 0 6px' }}>
-              Персаев Давид
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.94rem', lineHeight: 1.6, margin: 0, maxWidth: 720 }}>
-              Участник команды и соавтор открытой цифровой библиотеки <strong style={{ color: 'var(--text-main)' }}>RaritetBook.ru</strong>.
-            </p>
+
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <div
+                style={{
+                  display: 'inline-block',
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  background: 'rgba(185, 149, 91, 0.12)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--gold-bright)',
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase',
+                  marginBottom: 8,
+                }}
+              >
+                Соавтор проекта
+              </div>
+
+              <h2
+                style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontSize: 'clamp(1.65rem, 2.5vw, 2.1rem)',
+                  lineHeight: 1.12,
+                  margin: '0 0 6px',
+                }}
+              >
+                Персаев Давид
+              </h2>
+
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                Соавтор библиотеки и куратор развития проекта
+              </div>
+            </div>
           </div>
-        </div>
+
+          <p style={{ color: 'var(--text-muted)', lineHeight: 1.66, margin: 0, fontSize: '0.94rem' }}>
+            Соавтор открытой цифровой библиотеки{' '}
+            <strong style={{ color: 'var(--gold-bright)' }}>RaritetBook.ru</strong>. Вместе с Денисом развивает проект с самого старта: участвует в формировании и проверке книжного фонда, тестировании удобства чтения на смартфонах и продвижении бесплатного доступа к редким изданиям.
+          </p>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'rgba(185, 149, 91, 0.08)',
+              border: '1px solid var(--border-subtle)',
+              fontSize: '0.88rem',
+              color: 'var(--text-muted)',
+              alignSelf: 'flex-start',
+            }}
+          >
+            <Sparkles size={15} color="var(--gold-bright)" />
+            <span>Вклад: идеи, подбор литературы, тестирование и развитие</span>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
+            <Link to="/catalog" className="rb-btn rb-btn--gold">
+              <BookOpen size={16} /> Открыть фонд (15 000 книг)
+            </Link>
+          </div>
+        </article>
       </section>
 
       {/* Принципы и архитектура + Пресс-кит */}
@@ -159,7 +276,7 @@ export const AuthorPage: React.FC = () => {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
           gap: 18,
-          marginTop: 12,
+          marginTop: 18,
         }}
       >
         <div className="rb-panel">
@@ -191,12 +308,42 @@ export const AuthorPage: React.FC = () => {
             Контакты и пресс-справка для СМИ
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 12px' }}>
-            <strong style={{ color: 'var(--text-main)' }}>Информационный повод:</strong> молодой разработчик из Владикавказа Денис Омельчук создал бесплатную цифровую библиотеку из 15 000 старинных, научных и классических книг <em>RaritetBook.ru</em>, доступную читателям по всей России без рекламы и регистрации.
+            <strong style={{ color: 'var(--text-main)' }}>Информационный повод:</strong> молодые авторы из Владикавказа Денис Омельчук и Персаев Давид создали бесплатную цифровую библиотеку из 15 000 старинных, научных и классических книг <em>RaritetBook.ru</em>, доступную читателям по всей России без рекламы и регистрации.
           </p>
           <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <div>• Телефон / WhatsApp: <a href="https://wa.me/79888764310" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold-bright)' }}>+7 (988) 876-43-10</a></div>
-            <div>• Telegram: <a href="https://t.me/omelden" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold-bright)' }}>@omelden</a></div>
-            <div>• Официальный сайт автора: <a href="https://omelchukdenis.ru" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold-bright)' }}>omelchukdenis.ru</a></div>
+            <div>
+              • Телефон / WhatsApp:{' '}
+              <a
+                href="https://wa.me/79888764310"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--gold-bright)' }}
+              >
+                +7 (988) 876-43-10
+              </a>
+            </div>
+            <div>
+              • Telegram:{' '}
+              <a
+                href="https://t.me/omelden"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--gold-bright)' }}
+              >
+                @omelden
+              </a>
+            </div>
+            <div>
+              • Официальный сайт автора:{' '}
+              <a
+                href="https://omelchukdenis.ru"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--gold-bright)' }}
+              >
+                omelchukdenis.ru
+              </a>
+            </div>
           </div>
         </div>
       </section>
