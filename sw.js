@@ -1,4 +1,4 @@
-const CACHE_NAME = 'raritetbook-pwa-v11-mxknonul';
+const CACHE_NAME = 'raritetbook-pwa-v11-mxko51cq';
 
 // Список всех JS/CSS/мета-файлов оболочки инжектируется автоматически при сборке postbuild-скриптом!
 const SHELL_ASSETS = [
@@ -28,7 +28,7 @@ const SHELL_ASSETS = [
   "/assets/images/library-hero.webp",
   "/assets/images/parchment.webp",
   "/assets/index-BDTF4jVQ.css",
-  "/assets/index-Bv0cn9X_.js",
+  "/assets/index-DZiJ-RLO.js",
   "/assets/searchWorker-DzQp_hhi.js",
   "/assets/vendor-B9hizgEL.js",
 ];
