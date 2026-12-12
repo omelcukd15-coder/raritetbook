@@ -4,7 +4,7 @@ import { BookOpen, Code2, ExternalLink, Globe, MapPin, MessageCircle, Phone, Sen
 
 export const AuthorPage: React.FC = () => {
   useEffect(() => {
-    document.title = 'Об авторе проекта — Денис Омельчук | RaritetBook.ru';
+    document.title = 'Об авторах проекта — Денис Омельчук и Персаев Давид | RaritetBook.ru';
     window.scrollTo(0, 0);
   }, []);
 
@@ -49,6 +49,11 @@ export const AuthorPage: React.FC = () => {
           <p style={{ fontSize: '1.08rem', color: '#e3d6c2', margin: '0 0 14px', maxWidth: 680 }}>
             Автор, основатель и разработчик открытой цифровой библиотеки{' '}
             <strong style={{ color: 'var(--gold-bright)' }}>RaritetBook.ru</strong>.
+            <br />
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.96rem' }}>
+              Соавтор проекта:{' '}
+              <strong style={{ color: 'var(--gold-bright)' }}>Персаев Давид</strong>.
+            </span>
           </p>
 
           <p style={{ color: 'var(--text-muted)', lineHeight: 1.68, margin: '0 0 16px', maxWidth: 680 }}>
@@ -111,6 +116,39 @@ export const AuthorPage: React.FC = () => {
             <Link to="/catalog" className="rb-btn">
               <BookOpen size={17} /> Открыть фонд (15 000 книг)
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Соавтор и команда проекта */}
+      <section className="rb-panel" style={{ marginTop: 14, marginBottom: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div
+              style={{
+                color: 'var(--gold-bright)',
+                fontSize: '0.8rem',
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                marginBottom: 4,
+              }}
+            >
+              Соавтор проекта
+            </div>
+            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', margin: '0 0 6px' }}>
+              Персаев Давид
+            </h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.94rem', lineHeight: 1.6, margin: 0, maxWidth: 720 }}>
+              Участник команды и соавтор открытой цифровой библиотеки <strong style={{ color: 'var(--text-main)' }}>RaritetBook.ru</strong>.
+            </p>
           </div>
         </div>
       </section>
